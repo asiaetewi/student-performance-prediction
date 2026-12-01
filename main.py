@@ -25,8 +25,15 @@ def main():
     print("\nMissing values:")
     print(data.isnull().sum())
 
-    print("\nAverage final grade:")
-    print(data["G3"].mean())
+    print("\nBasic statistics:")
+    print(data.describe())
+
+    print("\nFinal grade distribution:")
+    print(data["G3"].value_counts().sort_index())
+
+    print("\nCorrelation with final grade:")
+    print(data.corr(numeric_only=True)["G3"].sort_values(ascending=False))
+
 
 if __name__ == "__main__":
     main()
