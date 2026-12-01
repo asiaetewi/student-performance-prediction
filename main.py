@@ -1,3 +1,4 @@
+
 import pandas as pd
 import requests
 import zipfile
@@ -33,11 +34,30 @@ def main():
 
     print("\nCorrelation with final grade:")
     print(data.corr(numeric_only=True)["G3"].sort_values(ascending=False))
-print("\nStudy time and final grade:")
-print(data.groupby("studytime")["G3"].mean())
 
-print("\nAbsences and final grade:")
-print(data.groupby("absences")["G3"].mean().head(10))
+    print("\nStudy time and final grade:")
+    print(data.groupby("studytime")["G3"].mean())
+
+    print("\nAbsences and final grade:")
+    print(data.groupby("absences")["G3"].mean().head(10))
+
+    print("\nAverage grade by internet access:")
+    print(data.groupby("internet")["G3"].mean())
+
+    print("\nAverage grade by school support:")
+    print(data.groupby("schoolsup")["G3"].mean())
+
+    print("\nAverage grade by family support:")
+    print(data.groupby("famsup")["G3"].mean())
+
+    print("\nAverage grade by extra classes:")
+    print(data.groupby("paid")["G3"].mean())
+
+    print("\nAverage grade by gender:")
+    print(data.groupby("sex")["G3"].mean())
+
+    print("\nAverage grade by school:")
+    print(data.groupby("school")["G3"].mean())
 
 if __name__ == "__main__":
     main()
