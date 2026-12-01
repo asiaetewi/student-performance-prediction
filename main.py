@@ -33,7 +33,11 @@ def main():
 
     print("\nCorrelation with final grade:")
     print(data.corr(numeric_only=True)["G3"].sort_values(ascending=False))
+print("\nStudy time and final grade:")
+print(data.groupby("studytime")["G3"].mean())
 
+print("\nAbsences and final grade:")
+print(data.groupby("absences")["G3"].mean().head(10))
 
 if __name__ == "__main__":
     main()
