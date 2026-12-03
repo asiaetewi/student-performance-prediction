@@ -4,6 +4,7 @@ import requests
 import zipfile
 from io import BytesIO
 import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
 
 def load_data():
     url = "https://archive.ics.uci.edu/ml/machine-learning-databases/00320/student.zip"
@@ -133,6 +134,13 @@ def main():
     print("Charts saved successfully.")
 
     X, y = prepare_data(data)
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=42
+    )
+
+    print("\nTraining data size:", X_train.shape)
+    print("Testing data size:", X_test.shape)
 
 
 if __name__ == "__main__":
