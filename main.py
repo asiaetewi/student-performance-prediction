@@ -44,8 +44,22 @@ def plot_data(data):
     plt.title("G2 Grade vs Final Grade")
     plt.xlabel("Second Period Grade (G2)")
     plt.ylabel("Final Grade (G3)")
+    plt.tight_layout()
     plt.savefig("g2_vs_g3.png")
     plt.close()
+
+
+def prepare_data(data):
+
+    # Separate features and target
+    X = data.drop("G3", axis=1)
+    y = data["G3"]
+
+    print("\nFeatures shape:", X.shape)
+    print("Target shape:", y.shape)
+
+    return X, y
+
 def main():
     data = load_data()
 
@@ -58,6 +72,28 @@ def main():
 
     print("\nMissing values:")
     print(data.isnull().sum())
+
+    print("\nDuplicate rows:")
+    print(data.duplicated().sum())
+
+    print("\nGrade range check:")
+    print("Minimum G1:", data["G1"].min())
+    print("Maximum G1:", data["G1"].max())
+    print("Minimum G2:", data["G2"].min())
+    print("Maximum G2:", data["G2"].max())
+    print("Minimum G3:", data["G3"].min())
+    print("Maximum G3:", data["G3"].max())
+
+    print("\nInvalid grades:")
+    invalid_grades = data[
+        (data["G1"] < 0) | (data["G1"] > 20) |
+        (data["G2"] < 0) | (data["G2"] > 20) |
+        (data["G3"] < 0) | (data["G3"] > 20)
+    ]
+    print(len(invalid_grades))
+
+    print("\nNegative absences:")
+    print((data["absences"] < 0).sum())
 
     print("\nBasic statistics:")
     print(data.describe())
@@ -95,6 +131,9 @@ def main():
     print("\nCreating visualizations...")
     plot_data(data)
     print("Charts saved successfully.")
+
+    X, y = prepare_data(data)
+
 
 if __name__ == "__main__":
     main()
