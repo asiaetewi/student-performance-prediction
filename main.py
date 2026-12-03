@@ -13,6 +13,7 @@ def load_data():
 
     data = pd.read_csv(z.open("student-mat.csv"), sep=";")
     return data
+    
 def plot_data(data):
 
     # Distribution of final grades
@@ -21,6 +22,7 @@ def plot_data(data):
     plt.title("Distribution of Final Grades")
     plt.xlabel("Final Grade")
     plt.ylabel("Number of Students")
+    plt.tight_layout()
     plt.savefig("grade_distribution.png")
     plt.close()
 
