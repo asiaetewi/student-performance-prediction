@@ -3,6 +3,7 @@ import pandas as pd
 import requests
 import zipfile
 from io import BytesIO
+import matplotlib.pyplot as plt
 
 def load_data():
     url = "https://archive.ics.uci.edu/ml/machine-learning-databases/00320/student.zip"
@@ -12,7 +13,37 @@ def load_data():
 
     data = pd.read_csv(z.open("student-mat.csv"), sep=";")
     return data
+def plot_data(data):
 
+    # Distribution of final grades
+    plt.figure(figsize=(8, 5))
+    plt.hist(data["G3"], bins=15, edgecolor="black")
+    plt.title("Distribution of Final Grades")
+    plt.xlabel("Final Grade")
+    plt.ylabel("Number of Students")
+    plt.savefig("grade_distribution.png")
+    plt.close()
+
+    # Study time and average final grade
+    study_grades = data.groupby("studytime")["G3"].mean()
+
+    plt.figure(figsize=(8, 5))
+    study_grades.plot(kind="bar")
+    plt.title("Study Time vs Final Grade")
+    plt.xlabel("Study Time")
+    plt.ylabel("Average Final Grade")
+    plt.tight_layout()
+    plt.savefig("study_time_grades.png")
+    plt.close()
+
+    # Previous grade and final grade
+    plt.figure(figsize=(8, 5))
+    plt.scatter(data["G2"], data["G3"])
+    plt.title("G2 Grade vs Final Grade")
+    plt.xlabel("Second Period Grade (G2)")
+    plt.ylabel("Final Grade (G3)")
+    plt.savefig("g2_vs_g3.png")
+    plt.close()
 def main():
     data = load_data()
 
@@ -58,6 +89,10 @@ def main():
 
     print("\nAverage grade by school:")
     print(data.groupby("school")["G3"].mean())
+
+    print("\nCreating visualizations...")
+    plot_data(data)
+    print("Charts saved successfully.")
 
 if __name__ == "__main__":
     main()
