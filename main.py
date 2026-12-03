@@ -5,6 +5,8 @@ import zipfile
 from io import BytesIO
 import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 def load_data():
     url = "https://archive.ics.uci.edu/ml/machine-learning-databases/00320/student.zip"
@@ -60,6 +62,21 @@ def prepare_data(data):
     print("Target shape:", y.shape)
 
     return X, y
+
+def train_model(X_train, y_train, X_test, y_test):
+
+    model = LinearRegression()
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_test)
+
+    print("\nModel Evaluation:")
+    print("MAE:", mean_absolute_error(y_test, predictions))
+    print("RMSE:", mean_squared_error(y_test, predictions) ** 0.5)
+    print("R2 Score:", r2_score(y_test, predictions))
+
+    return model, predictions
 
 def main():
     data = load_data()
@@ -141,7 +158,10 @@ def main():
 
     print("\nTraining data size:", X_train.shape)
     print("Testing data size:", X_test.shape)
-
+    
+    model, predictions = train_model(
+        X_train, y_train, X_test, y_test
+    )
 
 if __name__ == "__main__":
     main()
