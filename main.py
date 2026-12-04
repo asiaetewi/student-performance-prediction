@@ -146,6 +146,52 @@ def plot_predictions(y_test, predictions):
     plt.tight_layout()
     plt.savefig("actual_vs_predicted.png")
     plt.close()
+
+def select_best_model(comparison):
+
+    best_model = comparison.loc[comparison["MAE"].idxmin()]
+
+    print("\nBest Performing Model:")
+    print(best_model["Model"])
+    print("MAE:", round(best_model["MAE"], 3))
+
+    return best_model["Model"]
+
+def plot_feature_importance(model, X):
+
+    importance = pd.DataFrame({
+        "Feature": X.columns,
+        "Importance": model.feature_importances_
+    })
+
+    importance = importance.sort_values(
+        by="Importance",
+        ascending=False
+    )
+
+    print("\nTop 10 Important Features:")
+    print(importance.head(10))
+
+    plt.figure(figsize=(10, 6))
+
+    plt.barh(
+        importance.head(10)["Feature"],
+        importance.head(10)["Importance"]
+    )
+
+    plt.title("Top 10 Important Features")
+    plt.xlabel("Importance")
+    plt.ylabel("Feature")
+
+    plt.gca().invert_yaxis()
+
+    plt.tight_layout()
+    plt.savefig("feature_importance.png")
+    plt.close()
+
+    return importance
+
+
 def predict_new_student(model, X):
 
     new_student = X.iloc[[0]].copy()
@@ -160,7 +206,6 @@ def predict_new_student(model, X):
 
     print("\nNew Student Prediction:")
     print("Predicted Final Grade:", round(prediction[0], 2))
-
 
 
 def main():
@@ -252,12 +297,20 @@ def main():
     X_train, y_train, X_test, y_test
     )
     plot_predictions(y_test, predictions)
-    predict_new_student(model, X)
+    predict_new_student(best_model, X)
 
     print("Prediction chart saved successfully.")
 
    comparison = compare_models(
     y_test, predictions, rf_predictions
    )
+   best_model_name = select_best_model(comparison)
+   plot_feature_importance(rf_model, X)
+
+   if best_model_name == "Linear Regression":
+       best_model = model
+   else:
+       best_model = rf_model
+
 if __name__ == "__main__":
     main()
