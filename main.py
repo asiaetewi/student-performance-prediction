@@ -7,7 +7,8 @@ import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-
+import numpy as np
+from sklearn.ensemble import RandomForestRegressor
 def load_data():
     url = "https://archive.ics.uci.edu/ml/machine-learning-databases/00320/student.zip"
 
@@ -78,6 +79,49 @@ def train_model(X_train, y_train, X_test, y_test):
 
     return model, predictions
 
+def train_random_forest(X_train, y_train, X_test, y_test):
+
+    model = RandomForestRegressor(
+        n_estimators=100,
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_test)
+
+    print("\nRandom Forest Evaluation:")
+    print("MAE:", mean_absolute_error(y_test, predictions))
+    print("RMSE:", mean_squared_error(y_test, predictions) ** 0.5)
+    print("R2 Score:", r2_score(y_test, predictions))
+
+    return model, predictions
+
+def compare_models(y_test, lr_predictions, rf_predictions):
+
+    results = {
+        "Model": ["Linear Regression", "Random Forest"],
+        "MAE": [
+            mean_absolute_error(y_test, lr_predictions),
+            mean_absolute_error(y_test, rf_predictions)
+        ],
+        "RMSE": [
+            mean_squared_error(y_test, lr_predictions) ** 0.5,
+            mean_squared_error(y_test, rf_predictions) ** 0.5
+        ],
+        "R2 Score": [
+            r2_score(y_test, lr_predictions),
+            r2_score(y_test, rf_predictions)
+        ]
+    }
+
+    results_df = pd.DataFrame(results)
+
+    print("\nModel Comparison:")
+    print(results_df.round(3))
+
+    return results_df
+
 
 def plot_predictions(y_test, predictions):
 
@@ -102,7 +146,22 @@ def plot_predictions(y_test, predictions):
     plt.tight_layout()
     plt.savefig("actual_vs_predicted.png")
     plt.close()
-    
+def predict_new_student(model, X):
+
+    new_student = X.iloc[[0]].copy()
+
+    new_student.loc[:, "age"] = 17
+    new_student.loc[:, "studytime"] = 3
+    new_student.loc[:, "absences"] = 2
+    new_student.loc[:, "G1"] = 12
+    new_student.loc[:, "G2"] = 14
+
+    prediction = model.predict(new_student)
+
+    print("\nNew Student Prediction:")
+    print("Predicted Final Grade:", round(prediction[0], 2))
+
+
 
 def main():
     data = load_data()
@@ -188,8 +247,17 @@ def main():
     model, predictions = train_model(
         X_train, y_train, X_test, y_test
     )
+
+    rf_model, rf_predictions = train_random_forest(
+    X_train, y_train, X_test, y_test
+    )
     plot_predictions(y_test, predictions)
+    predict_new_student(model, X)
 
     print("Prediction chart saved successfully.")
+
+   comparison = compare_models(
+    y_test, predictions, rf_predictions
+   )
 if __name__ == "__main__":
     main()
