@@ -9,6 +9,10 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+
 def load_data():
     url = "https://archive.ics.uci.edu/ml/machine-learning-databases/00320/student.zip"
 
@@ -53,26 +57,52 @@ def plot_data(data):
     plt.close()
 
 def prepare_data(data):
+
     X = data.drop("G3", axis=1)
     y = data["G3"]
-
-    # Convert categorical text values into numerical values
-    X = pd.get_dummies(X, drop_first=True)
 
     print("\nFeatures shape:", X.shape)
     print("Target shape:", y.shape)
 
     return X, y
 
+def create_preprocessor(X):
+
+    categorical_features = X.select_dtypes(
+        include=["object"]
+    ).columns
+
+    preprocessor = ColumnTransformer(
+        transformers=[
+            (
+                "categorical",
+                OneHotEncoder(
+                    handle_unknown="ignore",
+                    drop="first"
+                ),
+                categorical_features
+            )
+        ],
+        remainder="passthrough"
+    )
+
+    return preprocessor
+
+
 def train_model(X_train, y_train, X_test, y_test):
 
-    model = LinearRegression()
+    preprocessor = create_preprocessor(X_train)
+
+    model = Pipeline(steps=[
+        ("preprocessor", preprocessor),
+        ("regressor", LinearRegression())
+    ])
 
     model.fit(X_train, y_train)
 
     predictions = model.predict(X_test)
 
-    print("\nModel Evaluation:")
+    print("\nLinear Regression Evaluation:")
     print("MAE:", mean_absolute_error(y_test, predictions))
     print("RMSE:", mean_squared_error(y_test, predictions) ** 0.5)
     print("R2 Score:", r2_score(y_test, predictions))
@@ -81,10 +111,15 @@ def train_model(X_train, y_train, X_test, y_test):
 
 def train_random_forest(X_train, y_train, X_test, y_test):
 
-    model = RandomForestRegressor(
-        n_estimators=100,
-        random_state=42
-    )
+    preprocessor = create_preprocessor(X_train)
+
+    model = Pipeline(steps=[
+        ("preprocessor", preprocessor),
+        ("regressor", RandomForestRegressor(
+            n_estimators=100,
+            random_state=42
+        ))
+    ])
 
     model.fit(X_train, y_train)
 
@@ -196,18 +231,24 @@ def predict_new_student(model, X):
 
     new_student = X.iloc[[0]].copy()
 
-    new_student.loc[:, "age"] = 17
-    new_student.loc[:, "studytime"] = 3
-    new_student.loc[:, "absences"] = 2
-    new_student.loc[:, "G1"] = 12
-    new_student.loc[:, "G2"] = 14
+    print("\nEnter Student Information:")
+
+    age = int(input("Age: "))
+    studytime = int(input("Study time (1-4): "))
+    absences = int(input("Number of absences: "))
+    G1 = float(input("First period grade (G1): "))
+    G2 = float(input("Second period grade (G2): "))
+
+    new_student.loc[:, "age"] = age
+    new_student.loc[:, "studytime"] = studytime
+    new_student.loc[:, "absences"] = absences
+    new_student.loc[:, "G1"] = G1
+    new_student.loc[:, "G2"] = G2
 
     prediction = model.predict(new_student)
 
-    print("\nNew Student Prediction:")
-    print("Predicted Final Grade:", round(prediction[0], 2))
-
-
+    print("\nPredicted Final Grade (G3):", round(prediction[0], 2))
+    
 def main():
     data = load_data()
 
