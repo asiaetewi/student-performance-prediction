@@ -51,12 +51,12 @@ def plot_data(data):
     plt.savefig("g2_vs_g3.png")
     plt.close()
 
-
 def prepare_data(data):
-
-    # Separate features and target
     X = data.drop("G3", axis=1)
     y = data["G3"]
+
+    # Convert categorical text values into numerical values
+    X = pd.get_dummies(X, drop_first=True)
 
     print("\nFeatures shape:", X.shape)
     print("Target shape:", y.shape)
@@ -77,6 +77,32 @@ def train_model(X_train, y_train, X_test, y_test):
     print("R2 Score:", r2_score(y_test, predictions))
 
     return model, predictions
+
+
+def plot_predictions(y_test, predictions):
+
+    plt.figure(figsize=(8, 5))
+
+    plt.scatter(y_test, predictions)
+
+    plt.plot(
+        [0, 20],
+        [0, 20],
+        color="red",
+        linestyle="--"
+    )
+
+    plt.title("Actual vs Predicted Grades")
+    plt.xlabel("Actual Grades")
+    plt.ylabel("Predicted Grades")
+
+    plt.xlim(0, 20)
+    plt.ylim(0, 20)
+
+    plt.tight_layout()
+    plt.savefig("actual_vs_predicted.png")
+    plt.close()
+    
 
 def main():
     data = load_data()
@@ -162,6 +188,8 @@ def main():
     model, predictions = train_model(
         X_train, y_train, X_test, y_test
     )
+    plot_predictions(y_test, predictions)
 
+    print("Prediction chart saved successfully.")
 if __name__ == "__main__":
     main()
