@@ -4,24 +4,34 @@ import requests
 import zipfile
 from io import BytesIO
 import matplotlib.pyplot as plt
+
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-import numpy as np
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.pipeline import Pipeline
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score
+)
+
 
 def load_data():
+
     url = "https://archive.ics.uci.edu/ml/machine-learning-databases/00320/student.zip"
 
-    r = requests.get(url)
-    z = zipfile.ZipFile(BytesIO(r.content))
+    response = requests.get(url, timeout=30)
+    response.raise_for_status()
+
+    z = zipfile.ZipFile(BytesIO(response.content))
 
     data = pd.read_csv(z.open("student-mat.csv"), sep=";")
+
     return data
-    
+
+
 def plot_data(data):
 
     # Distribution of final grades
@@ -56,6 +66,7 @@ def plot_data(data):
     plt.savefig("g2_vs_g3.png")
     plt.close()
 
+
 def prepare_data(data):
 
     X = data.drop("G3", axis=1)
@@ -65,6 +76,7 @@ def prepare_data(data):
     print("Target shape:", y.shape)
 
     return X, y
+
 
 def create_preprocessor(X):
 
@@ -109,6 +121,7 @@ def train_model(X_train, y_train, X_test, y_test):
 
     return model, predictions
 
+
 def train_random_forest(X_train, y_train, X_test, y_test):
 
     preprocessor = create_preprocessor(X_train)
@@ -131,6 +144,7 @@ def train_random_forest(X_train, y_train, X_test, y_test):
     print("R2 Score:", r2_score(y_test, predictions))
 
     return model, predictions
+
 
 def compare_models(y_test, lr_predictions, rf_predictions):
 
@@ -182,6 +196,7 @@ def plot_predictions(y_test, predictions):
     plt.savefig("actual_vs_predicted.png")
     plt.close()
 
+
 def select_best_model(comparison):
 
     best_model = comparison.loc[comparison["MAE"].idxmin()]
@@ -192,11 +207,17 @@ def select_best_model(comparison):
 
     return best_model["Model"]
 
-def plot_feature_importance(model, X):
+
+def plot_feature_importance(model):
+
+    preprocessor = model.named_steps["preprocessor"]
+    regressor = model.named_steps["regressor"]
+
+    feature_names = preprocessor.get_feature_names_out()
 
     importance = pd.DataFrame({
-        "Feature": X.columns,
-        "Importance": model.feature_importances_
+        "Feature": feature_names,
+        "Importance": regressor.feature_importances_
     })
 
     importance = importance.sort_values(
@@ -247,9 +268,14 @@ def predict_new_student(model, X):
 
     prediction = model.predict(new_student)
 
-    print("\nPredicted Final Grade (G3):", round(prediction[0], 2))
-    
+    print(
+        "\nPredicted Final Grade (G3):",
+        round(prediction[0], 2)
+    )
+
+
 def main():
+
     data = load_data()
 
     print("Student Performance Dataset")
@@ -274,11 +300,13 @@ def main():
     print("Maximum G3:", data["G3"].max())
 
     print("\nInvalid grades:")
+
     invalid_grades = data[
         (data["G1"] < 0) | (data["G1"] > 20) |
         (data["G2"] < 0) | (data["G2"] > 20) |
         (data["G3"] < 0) | (data["G3"] > 20)
     ]
+
     print(len(invalid_grades))
 
     print("\nNegative absences:")
@@ -291,7 +319,10 @@ def main():
     print(data["G3"].value_counts().sort_index())
 
     print("\nCorrelation with final grade:")
-    print(data.corr(numeric_only=True)["G3"].sort_values(ascending=False))
+    print(
+        data.corr(numeric_only=True)["G3"]
+        .sort_values(ascending=False)
+    )
 
     print("\nStudy time and final grade:")
     print(data.groupby("studytime")["G3"].mean())
@@ -321,37 +352,65 @@ def main():
     plot_data(data)
     print("Charts saved successfully.")
 
+    # Prepare features and target
     X, y = prepare_data(data)
 
+    # Split data into training and testing sets
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42
+        X,
+        y,
+        test_size=0.2,
+        random_state=42
     )
 
     print("\nTraining data size:", X_train.shape)
     print("Testing data size:", X_test.shape)
-    
+
+    # Train Linear Regression
     model, predictions = train_model(
-        X_train, y_train, X_test, y_test
+        X_train,
+        y_train,
+        X_test,
+        y_test
     )
 
+    # Train Random Forest
     rf_model, rf_predictions = train_random_forest(
-    X_train, y_train, X_test, y_test
+        X_train,
+        y_train,
+        X_test,
+        y_test
     )
-    plot_predictions(y_test, predictions)
+
+    # Compare models
+    comparison = compare_models(
+        y_test,
+        predictions,
+        rf_predictions
+    )
+
+    # Select the best model
+    best_model_name = select_best_model(comparison)
+
+    if best_model_name == "Linear Regression":
+        best_model = model
+        best_predictions = predictions
+    else:
+        best_model = rf_model
+        best_predictions = rf_predictions
+
+    # Plot predictions from the best model
+    plot_predictions(y_test, best_predictions)
+
+    print("Best model prediction chart saved successfully.")
+
+    # Analyze Random Forest feature importance
+    plot_feature_importance(rf_model)
+
+    # Predict for a new student
     predict_new_student(best_model, X)
 
-    print("Prediction chart saved successfully.")
-
-   comparison = compare_models(
-    y_test, predictions, rf_predictions
-   )
-   best_model_name = select_best_model(comparison)
-   plot_feature_importance(rf_model, X)
-
-   if best_model_name == "Linear Regression":
-       best_model = model
-   else:
-       best_model = rf_model
 
 if __name__ == "__main__":
     main()
+    
